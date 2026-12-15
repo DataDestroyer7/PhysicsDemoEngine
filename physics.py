@@ -1,6 +1,13 @@
 #Imports
 import pygame
+import random
 from pygame.locals import *
+
+def coin():
+    if(random.random() > 0.5):
+        return 1
+    else:
+        return -1
 
 #Classes
 class Physics():
@@ -44,7 +51,6 @@ class Physics():
                     each.colliding[3] = True
                 else:
                     each.colliding[3] = False
-                self.normal(0.6, 0.8)
                 each.velx = 0
                 each.x = (screenw - each.width)
             if(each.y + each.height >= screenh):
@@ -62,7 +68,6 @@ class Physics():
                     each.colliding[2] = True
                 else:
                     each.colliding[2] = False
-                self.normal(0.6, 0.8)
                 each.vely = 0
                 each.y = (screenh - each.height)
             if(each.x <= 0):
@@ -80,7 +85,6 @@ class Physics():
                     each.colliding[0] = True
                 else:
                     each.colliding[0] = False
-                self.normal(0.6, 0.8)
                 each.velx = 0
                 each.x = 0
             if(each.y <= 0):
@@ -98,9 +102,9 @@ class Physics():
                     each.colliding[1] = True
                 else:
                     each.colliding[1] = False
-                self.normal(0.6, 0.8)
                 each.vely = 0
                 each.y = 0
+        self.normal(0.6, 0.8)
     def normal(self, kcoef, scoef):
         for each in self.objects:
             forceY = 0
@@ -154,6 +158,7 @@ class PhysicsRect(pygame.sprite.Sprite):
         self.mass = mass
         self.kE = 0
         self.pE = 0
+        self.lastFrame = 0
         self.colliding = [False, False, False, False]
         self.surf = pygame.Surface((width, height))
         self.surf.fill(color)
@@ -161,23 +166,24 @@ class PhysicsRect(pygame.sprite.Sprite):
     
     def render(self, window):
         window.blit(self.surf, (self.x, self.y))
-        offsetxpos = 0
-        offsetypos = 0
-        offsetxneg = 0
-        offsetyneg = 0
-        for each in self.forces:
-            if(each.directionx == 1):
-                each.render(window, offsetxpos)
-                offsetxpos += each.magnitude
-            if(each.directionx == -1):
-                each.render(window, offsetxneg)
-                offsetxneg -= each.magnitude
-            if(each.directiony == 1):
-                each.render(window, offsetypos)
-                offsetypos += each.magnitude
-            if(each.directiony == -1):
-                each.render(window, offsetyneg)
-                offsetyneg -= each.magnitude
+        if(demoMode):
+            offsetxpos = 0
+            offsetypos = 0
+            offsetxneg = 0
+            offsetyneg = 0
+            for each in self.forces:
+                if(each.directionx == 1):
+                    each.render(window, offsetxpos)
+                    offsetxpos += each.magnitude
+                if(each.directionx == -1):
+                    each.render(window, offsetxneg)
+                    offsetxneg -= each.magnitude
+                if(each.directiony == 1):
+                    each.render(window, offsetypos)
+                    offsetypos += each.magnitude
+                if(each.directiony == -1):
+                    each.render(window, offsetyneg)
+                    offsetyneg -= each.magnitude
 
 class Force(pygame.sprite.Sprite):
     def __init__(self, parent, directionx, directiony, magnitude, color):
@@ -210,7 +216,7 @@ class Force(pygame.sprite.Sprite):
 #Initialization
 pygame.init()  # Init Pygame
 pygame.display.set_caption('Physics')
-phys = Physics(100)
+phys = Physics(50)
 
 screenwidth = 800
 screenheight = 600
@@ -223,9 +229,13 @@ energyLastFrame = 0
 applied = 0
 radiated = 0
 
+demoMode = True
+
 phys.objects.append(PhysicsRect("player", 10, 10, 0, 0, 25, 25, (255, 0, 0), 3))
 
-phys.objects.append(PhysicsRect("temp", 10, 10, 2, 0, 40, 40, (255, 0, 0), 20))
+def party():
+    for i in range(0, 9):
+        phys.objects.append(PhysicsRect(i, round(random.random() * screenwidth), round(random.random() * screenheight), round(random.random() * 10) * coin(), round(random.random() * 10) * coin(), round(random.random() * 50), round(random.random() * 50), (round(random.random() * 254), round(random.random() * 254), round(random.random() * 254)), round(random.random() * 30 + 1)))
 
 font = pygame.font.Font('freesansbold.ttf', 32)
 text = font.render('', True, (255, 255, 255))
@@ -237,7 +247,11 @@ while run:
     for e in pygame.event.get():
         if e.type == QUIT or (e.type == KEYDOWN and e.key == K_BACKSPACE):
             run = False
-    
+        elif(e.type == KEYDOWN and e.key == K_SPACE):
+            party() 
+        elif(e.type == KEYDOWN and e.key == K_LSHIFT):
+            demoMode = not demoMode
+
     #Begin Loop
 
     winsurf = pygame.Surface((screenwidth, screenheight))
@@ -249,6 +263,7 @@ while run:
     phys.gravity(screenheight)
 
     applied = 0
+    radiated = 0
 
     pressed = pygame.key.get_pressed()
     if(pressed[pygame.K_w]):
@@ -263,41 +278,40 @@ while run:
         if(each.name == "player"):
             if pressed[pygame.K_UP]:
                 each.forces.append(Force(each, 0, -1, forceY, (255, 255, 0)))
-                applied += forceY * abs(each.vely)
             if pressed[pygame.K_DOWN]:         
                 each.forces.append(Force(each, 0, 1, forceY, (255, 255, 0)))
-                applied += forceY * abs(each.vely)
             if pressed[pygame.K_RIGHT]:
                 each.forces.append(Force(each, 1, 0, forceX, (255, 255, 0)))
-                applied += forceX * abs(each.velx)
             if pressed[pygame.K_LEFT]:         
                 each.forces.append(Force(each, -1, 0, forceX, (255, 255, 0)))
-                applied += forceX * abs(each.velx)
 
     phys.collision(screenwidth, screenheight)
     
     phys.velocity()
 
+    total = 0
     for each in phys.objects:
         each.render(win)
         each.forces = []
-        if(each.name == "player"):
-            radiated = abs((((each.kE + each.pE) - energyLastFrame) / phys.deltaTime) - applied)
+        if(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime > 0):
+            applied += abs(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime)
+        else:
+            radiated += abs(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime)
+        each.lastFrame = (each.kE + each.pE)
+        total += each.lastFrame
 
-            text = font.render("Applied: " + str(round(applied)) + "W", True, (255, 255, 255))
-            textRect = text.get_rect()
-            textRect.midleft = (screenwidth // 4, 60 // 2)
-            win.blit(text, textRect) 
-            text = font.render("Radiated: " + str(round(radiated)) + "W", True, (255, 255, 255))
-            textRect = text.get_rect()
-            textRect.midleft = (screenwidth // 4, 200 // 2)
-            win.blit(text, textRect)
-            text = font.render("Energy: " + str(round(each.kE + each.pE)) + "J", True, (255, 255, 255))
-            textRect = text.get_rect()
-            textRect.midleft = (screenwidth // 4, 340 // 2)
-            win.blit(text, textRect)
-
-            energyLastFrame = (each.kE + each.pE)
+    text = font.render("Applied: " + str(round(applied)) + "W", True, (255, 255, 255))
+    textRect = text.get_rect()
+    textRect.midleft = (screenwidth // 4, 60 // 2)
+    win.blit(text, textRect) 
+    text = font.render("Radiated: " + str(round(radiated)) + "W", True, (255, 255, 255))
+    textRect = text.get_rect()
+    textRect.midleft = (screenwidth // 4, 200 // 2)
+    win.blit(text, textRect)
+    text = font.render("Energy: " + str(round(total)) + "J", True, (255, 255, 255))
+    textRect = text.get_rect()
+    textRect.midleft = (screenwidth // 4, 340 // 2)
+    win.blit(text, textRect)
 
     pygame.display.flip()
 
