@@ -44,13 +44,9 @@ class Physics():
                     if(entry.directionx == -1):
                         force -= entry.magnitude
                 if(each.colliding[3] == False):
-                    each.forces.append(Force(each, -1, 0, abs(each.mass * each.velx * 0.2)/self.deltaTime, (255, 50, 50)))
-                    each.colliding[3] = True
+                    each.forces.append(Force(each, -1, 0, abs(each.mass * each.velx * 0.5)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
                     each.forces.append(Force(each, -1, 0, force, (255, 0, 255)))
-                    each.colliding[3] = True
-                else:
-                    each.colliding[3] = False
                 each.velx = 0
                 each.x = (screenw - each.width)
             if(each.y + each.height >= screenh):
@@ -61,13 +57,9 @@ class Physics():
                     if(entry.directiony == -1):
                         force -= entry.magnitude
                 if(each.colliding[2] == False):
-                    each.forces.append(Force(each, 0, -1, abs(each.mass * each.vely * 0.2)/self.deltaTime, (255, 50, 50)))
-                    each.colliding[2] = True
+                    each.forces.append(Force(each, 0, -1, abs(each.mass * each.vely * 0.5)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
                     each.forces.append(Force(each, 0, -1, force, (255, 0, 255)))
-                    each.colliding[2] = True
-                else:
-                    each.colliding[2] = False
                 each.vely = 0
                 each.y = (screenh - each.height)
             if(each.x <= 0):
@@ -78,13 +70,9 @@ class Physics():
                     if(entry.directionx == 1):
                         force -= entry.magnitude
                 if(each.colliding[0] == False):
-                    each.forces.append(Force(each, 1, 0, abs(each.mass * each.velx * 0.2)/self.deltaTime, (255, 50, 50)))
-                    each.colliding[0] = True
+                    each.forces.append(Force(each, 1, 0, abs(each.mass * each.velx * 0.5)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
                     each.forces.append(Force(each, 1, 0, force, (255, 0, 255)))
-                    each.colliding[0] = True
-                else:
-                    each.colliding[0] = False
                 each.velx = 0
                 each.x = 0
             if(each.y <= 0):
@@ -95,13 +83,9 @@ class Physics():
                     if(entry.directiony == 1):
                         force -= entry.magnitude
                 if(each.colliding[1] == False):
-                    each.forces.append(Force(each, 0, 1, abs(each.mass * each.vely * 0.2)/self.deltaTime, (255, 50, 50)))
-                    each.colliding[1] = True
+                    each.forces.append(Force(each, 0, 1, abs(each.mass * each.vely * 0.5)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
                     each.forces.append(Force(each, 0, 1, force, (255, 0, 255))) 
-                    each.colliding[1] = True
-                else:
-                    each.colliding[1] = False
                 each.vely = 0
                 each.y = 0
         self.normal(0.6, 0.8)
@@ -292,6 +276,27 @@ while run:
     total = 0
     for each in phys.objects:
         each.render(win)
+        for entry in each.forces:
+            if(entry.color == (255, 50, 50)):
+                if(entry.directionx == 1):
+                    each.colliding[0] = True
+                else:
+                    each.colliding[0] = False
+                if(entry.directionx == -1):
+                    each.colliding[3] = True
+                else:
+                    each.colliding[3] = False
+                if(entry.directiony == 1):
+                    each.colliding[1] = True
+                else:
+                    each.colliding[1] = False
+                if(entry.directiony == -1):
+                    each.colliding[2] = True
+                else:
+                    each.colliding[2] = False
+            else:
+                for i in each.colliding:
+                    i  = False
         each.forces = []
         if(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime > 0):
             applied += abs(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime)
