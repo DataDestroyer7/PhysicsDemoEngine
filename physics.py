@@ -14,6 +14,9 @@ class Physics():
     def __init__(self, scale):
         self.objects = []
         self.scale = scale
+        self.kcoef = 0.6
+        self.scoef = 0.8
+        self.bounce = 1.5
         self.t = pygame.time.get_ticks()
         self.getTicksLastFrame = self.t
     def dt(self):
@@ -43,11 +46,13 @@ class Physics():
                         force += entry.magnitude
                     if(entry.directionx == -1):
                         force -= entry.magnitude
-                if(each.colliding[3] == False):
-                    each.forces.append(Force(each, -1, 0, abs(each.mass * each.velx * 0.5)/self.deltaTime, (255, 50, 50)))
+                if(abs(each.mass * each.velx * (self.bounce - 1)) > 1):
+                    each.forces.append(Force(each, -1, 0, abs(each.mass * each.velx * self.bounce)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
+                    each.velx = 0
                     each.forces.append(Force(each, -1, 0, force, (255, 0, 255)))
-                each.velx = 0
+                else:
+                    each.velx = 0
                 each.x = (screenw - each.width)
             if(each.y + each.height >= screenh):
                 force = 0
@@ -56,11 +61,13 @@ class Physics():
                         force += entry.magnitude
                     if(entry.directiony == -1):
                         force -= entry.magnitude
-                if(each.colliding[2] == False):
-                    each.forces.append(Force(each, 0, -1, abs(each.mass * each.vely * 0.5)/self.deltaTime, (255, 50, 50)))
+                if(abs(each.mass * each.vely * (self.bounce - 1)) > 1):
+                    each.forces.append(Force(each, 0, -1, abs(each.mass * each.vely * self.bounce)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
+                    each.vely = 0
                     each.forces.append(Force(each, 0, -1, force, (255, 0, 255)))
-                each.vely = 0
+                else:
+                    each.vely = 0
                 each.y = (screenh - each.height)
             if(each.x <= 0):
                 force = 0
@@ -69,11 +76,13 @@ class Physics():
                         force += entry.magnitude
                     if(entry.directionx == 1):
                         force -= entry.magnitude
-                if(each.colliding[0] == False):
-                    each.forces.append(Force(each, 1, 0, abs(each.mass * each.velx * 0.5)/self.deltaTime, (255, 50, 50)))
+                if(abs(each.mass * each.velx * (self.bounce - 1)) > 1):
+                    each.forces.append(Force(each, 1, 0, abs(each.mass * each.velx * self.bounce)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
+                    each.velx = 0
                     each.forces.append(Force(each, 1, 0, force, (255, 0, 255)))
-                each.velx = 0
+                else:
+                    each.velx = 0
                 each.x = 0
             if(each.y <= 0):
                 force = 0
@@ -82,13 +91,15 @@ class Physics():
                         force += entry.magnitude
                     if(entry.directiony == 1):
                         force -= entry.magnitude
-                if(each.colliding[1] == False):
-                    each.forces.append(Force(each, 0, 1, abs(each.mass * each.vely * 0.5)/self.deltaTime, (255, 50, 50)))
+                if(abs(each.mass * each.vely * (self.bounce - 1)) > 1):
+                    each.forces.append(Force(each, 0, 1, abs(each.mass * each.vely * self.bounce)/self.deltaTime, (255, 50, 50)))
                 elif(force > 0):
-                    each.forces.append(Force(each, 0, 1, force, (255, 0, 255))) 
-                each.vely = 0
+                    each.vely = 0
+                    each.forces.append(Force(each, 0, 1, force, (255, 0, 255)))
+                else:
+                    each.vely = 0
                 each.y = 0
-        self.normal(0.6, 0.8)
+        self.normal(self.kcoef, self.scoef)
     def normal(self, kcoef, scoef):
         for each in self.objects:
             forceY = 0
@@ -102,6 +113,12 @@ class Physics():
                 if(entry.color == (255, 0, 255) or entry.color == (255, 50, 50)):
                     directionx = 0
                     directiony = 0
+
+                    chillValue = 1
+                    if(entry.color == (255, 50, 50)):
+                        temp = (self.bounce - 1)
+                        chillValue = (temp/self.bounce)
+
                     if(entry.directiony == 0 and each.vely > 0.015):
                         directiony = -1
                         directionx = 0
@@ -120,7 +137,7 @@ class Physics():
                         each.velx = 0
                    
                     if(each.vely != 0 or each.velx != 0):
-                        friction = Force(each, directionx, directiony, entry.magnitude * kcoef, (0, 0, 255))
+                        friction = Force(each, directionx, directiony, entry.magnitude * kcoef * chillValue, (0, 0, 255))
                         each.forces.append(friction)
                     elif(each.vely == 0 and abs(forceX) > 0 and abs(forceX) < abs(entry.magnitude * scoef)):
                         friction = Force(each, -forceX/abs(forceX), 0, abs(forceX), (0, 255, 255))
@@ -143,7 +160,6 @@ class PhysicsRect(pygame.sprite.Sprite):
         self.kE = 0
         self.pE = 0
         self.lastFrame = 0
-        self.colliding = [False, False, False, False]
         self.surf = pygame.Surface((width, height))
         self.surf.fill(color)
         self.forces = []
@@ -235,6 +251,20 @@ while run:
             party() 
         elif(e.type == KEYDOWN and e.key == K_LSHIFT):
             demoMode = not demoMode
+        elif(e.type == KEYDOWN and e.key == K_c):
+            phys.kcoef += 0.1
+            phys.scoef += 0.1
+        elif(e.type == KEYDOWN and e.key == K_f):
+            phys.kcoef -= 0.1
+            phys.scoef -= 0.1
+        elif(e.type == KEYDOWN and e.key == K_m):
+            phys.scale += 10
+        elif(e.type == KEYDOWN and e.key == K_b):
+            phys.scale -= 10
+        elif(e.type == KEYDOWN and e.key == K_t):
+            phys.bounce += 0.1
+        elif(e.type == KEYDOWN and e.key == K_y):
+            phys.bounce -= 0.1
 
     #Begin Loop
 
@@ -276,27 +306,6 @@ while run:
     total = 0
     for each in phys.objects:
         each.render(win)
-        for entry in each.forces:
-            if(entry.color == (255, 50, 50)):
-                if(entry.directionx == 1):
-                    each.colliding[0] = True
-                else:
-                    each.colliding[0] = False
-                if(entry.directionx == -1):
-                    each.colliding[3] = True
-                else:
-                    each.colliding[3] = False
-                if(entry.directiony == 1):
-                    each.colliding[1] = True
-                else:
-                    each.colliding[1] = False
-                if(entry.directiony == -1):
-                    each.colliding[2] = True
-                else:
-                    each.colliding[2] = False
-            else:
-                for i in each.colliding:
-                    i  = False
         each.forces = []
         if(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime > 0):
             applied += abs(((each.kE + each.pE) - each.lastFrame) / phys.deltaTime)
